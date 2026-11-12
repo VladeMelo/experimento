@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista fechada × pedido aberto · experimento de visão</title>
+<style>
+  :root{--bg:#f6f3ee;--ink:#1d1b18;--mute:#6b655c;--line:#ddd6cb;--card:#fff;--a:#2f5d8a;--b:#b5402f;--ok:#2e7d4f;--warn:#b7791f}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:24px 20px 8px;max-width:1100px;margin:auto}
+  h1{font-size:1.6rem;margin:0 0 4px;line-height:1.2}
+  h2{font-size:1.1rem;margin:0 0 8px}
+  h3{font-size:1rem;margin:0 0 6px}
+  p{margin:6px 0}
+  .mute{color:var(--mute);font-size:.9rem}
+  main{max-width:1100px;margin:auto;padding:8px 20px 60px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button,select,input[type=text]{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff}
+  button{cursor:pointer;background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.ghost{background:#fff;color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text]{min-width:240px;flex:1}
+  .tasks{display:flex;gap:6px;flex-wrap:wrap}
+  .tasks button{background:#fff;color:var(--ink);font-size:.85rem;padding:6px 10px}
+  .tasks button.on{background:var(--ink);color:#fff}
+  .tasks button.done::after{content:" ✓";color:var(--ok)}
+  .tasks button.on.done::after{color:#9fe0b8}
+  .stage{position:relative;display:inline-block;max-width:100%}
+  .stage canvas{max-width:100%;height:auto;display:block;border-radius:8px;background:#ece7df}
+  video{max-width:100%;border-radius:8px;display:none}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  .sys{border-top:4px solid var(--line)}
+  .sys.A{border-top-color:var(--a)} .sys.B{border-top-color:var(--b)}
+  .tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff}
+  .tag.A{background:var(--a)} .tag.B{background:var(--b)}
+  .out{font-size:.9rem;min-height:1.5em;margin:6px 0}
+  .rate{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+  .rate label{display:block;font-size:.9rem;margin:4px 0}
+  .rate .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .rate .opts label{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:0;cursor:pointer}
+  .status{font-size:.85rem;color:var(--mute)}
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  .pill{font-size:.8rem;padding:2px 6px;border-radius:6px;background:#eee}
+  .note{background:#fff8e6;border:1px solid #f0dfb3;border-radius:8px;padding:10px;font-size:.9rem}
+  details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lista fechada × pedido aberto</h1>
+  <p>Um experimento de 10 minutos sobre <b>máquinas que veem o que se pede</b>. Você tira uma foto e pede a mesma coisa a dois sistemas de visão:</p>
+  <p><span class="tag A">A</span> <b>classes fixas</b>: só reconhece 80 coisas pré-definidas (tecnologia madura).<br>
+     <span class="tag B">B</span> <b>vocabulário aberto</b>: você descreve em texto o que quer achar (tecnologia emergente).</p>
+  <p class="mute">Tudo roda no seu navegador. As fotos não saem do seu aparelho; só os modelos são baixados (≈ 60–200 MB na primeira vez, use Wi-Fi). Não fotografe rostos nem documentos reais.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Espere a página se preparar</h2>
+    <p class="mute">Ao abrir, a página baixa sozinha os dois sistemas de visão (1–2 minutos na primeira vez; use Wi-Fi). Você não precisa instalar nem enviar nada. Enquanto isso, leia a tarefa e tire a foto.</p>
+    <div class="row">
+      <input type="text" id="pid" placeholder="seu apelido ou iniciais (opcional)" style="max-width:260px">
+      <button id="loadBtn" style="display:none">Tentar de novo</button>
+      <span class="status" id="loadStatus">preparando…</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Escolha a tarefa</h2>
+    <div class="tasks" id="tasks"></div>
+    <div id="taskBox" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Foto</h2>
+    <div class="row">
+      <button class="ghost" id="camBtn">Abrir câmera</button>
+      <button class="ghost" id="snapBtn" disabled>Tirar foto</button>
+      <button class="ghost" id="closeCamBtn" disabled>Fechar câmera</button>
+      <label class="ghost" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;background:#fff">Enviar imagem <input type="file" id="file" accept="image/*" hidden></label>
+    </div>
+    <p class="mute">Você também pode <b>colar uma imagem (Ctrl+V / Cmd+V)</b> ou arrastá-la para cá. Use uma foto nova quando a tarefa pedir uma cena diferente.</p>
+    <video id="video" playsinline muted></video>
+    <div class="stage"><canvas id="photo" width="640" height="360"></canvas></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card sys A">
+      <h3><span class="tag A">A</span> Classes fixas (COCO-SSD, 80 classes)</h3>
+      <p class="mute">Escolha na lista a classe que mais se aproxima do que a tarefa pede. Se não existir, escolha “não existe na lista”.</p>
+      <div class="row">
+        <select id="classSel"></select>
+        <button id="runA" disabled>Procurar com A</button>
+      </div>
+      <div class="out" id="outA"></div>
+    </div>
+    <div class="card sys B">
+      <h3><span class="tag B">B</span> Vocabulário aberto (OWLv2)</h3>
+      <p class="mute">Escreva o que você quer achar, do seu jeito. Separe vários pedidos com ponto e vírgula.</p>
+      <div class="row">
+        <input type="text" id="prompt" placeholder='ex.: "fire extinguisher" (funciona melhor em inglês)'>
+        <button id="runB" disabled>Procurar com B</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label class="mute">exigência mínima de confiança <input type="range" id="thr" min="0.02" max="0.5" step="0.01" value="0.08"> <span id="thrV">0.08</span></label>
+      </div>
+      <div class="out" id="outB"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Sobre o experimento</summary>
+      <p><b>Pergunta sobre o futuro:</b> pedir em linguagem natural torna a visão de máquina acessível a mais pessoas e reduz o trabalho de preparar categorias, ou só desloca o trabalho para corrigir erros menos previsíveis?</p>
+            <p class="mute">Modelos: COCO-SSD (TensorFlow.js) e OWLv2 (Transformers.js, Xenova/owlv2-base-patch16-ensemble). Disciplina CIN0055 · Tendências em Mídia e Interação · CIn/UFPE · 2026.2 · tema 11.</p>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script type="module">
+const COCO = ["person","bicycle","car","motorcycle","airplane","bus","train","truck","boat","traffic light","fire hydrant","stop sign","parking meter","bench","bird","cat","dog","horse","sheep","cow","elephant","bear","zebra","giraffe","backpack","umbrella","handbag","tie","suitcase","frisbee","skis","snowboard","sports ball","kite","baseball bat","baseball glove","skateboard","surfboard","tennis racket","bottle","wine glass","cup","fork","knife","spoon","bowl","banana","apple","sandwich","orange","broccoli","carrot","hot dog","pizza","donut","cake","chair","couch","potted plant","bed","dining table","toilet","tv","laptop","mouse","remote","keyboard","cell phone","microwave","oven","toaster","sink","refrigerator","book","clock","vase","scissors","teddy bear","hair drier","toothbrush"];
+const PT = {"person":"pessoa","bicycle":"bicicleta","car":"carro","motorcycle":"moto","airplane":"avião","bus":"ônibus","train":"trem","truck":"caminhão","boat":"barco","traffic light":"semáforo","fire hydrant":"hidrante","stop sign":"placa de pare","parking meter":"parquímetro","bench":"banco (assento)","bird":"pássaro","cat":"gato","dog":"cachorro","horse":"cavalo","sheep":"ovelha","cow":"vaca","elephant":"elefante","bear":"urso","zebra":"zebra","giraffe":"girafa","backpack":"mochila","umbrella":"guarda-chuva","handbag":"bolsa","tie":"gravata","suitcase":"mala","frisbee":"frisbee","skis":"esquis","snowboard":"snowboard","sports ball":"bola","kite":"pipa","baseball bat":"taco de beisebol","baseball glove":"luva de beisebol","skateboard":"skate","surfboard":"prancha de surfe","tennis racket":"raquete","bottle":"garrafa","wine glass":"taça","cup":"copo/xícara","fork":"garfo","knife":"faca","spoon":"colher","bowl":"tigela","banana":"banana","apple":"maçã","sandwich":"sanduíche","orange":"laranja","broccoli":"brócolis","carrot":"cenoura","hot dog":"cachorro-quente","pizza":"pizza","donut":"rosquinha","cake":"bolo","chair":"cadeira","couch":"sofá","potted plant":"planta em vaso","bed":"cama","dining table":"mesa","toilet":"vaso sanitário","tv":"TV/monitor","laptop":"notebook","mouse":"mouse","remote":"controle remoto","keyboard":"teclado","cell phone":"celular","microwave":"micro-ondas","oven":"forno","toaster":"torradeira","sink":"pia","refrigerator":"geladeira","book":"livro","clock":"relógio","vase":"vaso","scissors":"tesoura","teddy bear":"ursinho","hair drier":"secador","toothbrush":"escova de dentes"};
+
+const TASKS = [
+  {id:"T1", nome:"Objeto da lista", txt:"Fotografe algo comum que <b>está</b> na lista de A (garrafa, celular, cadeira, mochila…). Peça esse objeto aos dois sistemas."},
+  {id:"T2", nome:"Fora da lista", txt:"Fotografe algo que <b>não está</b> entre as 80 classes de A (crachá, tomada, extintor, caneta, óculos, fone…). Em A, escolha a classe mais próxima ou “não existe na lista”. Em B, descreva o objeto."},
+  {id:"T3", nome:"Descrição relacional", txt:"Uma cena com dois objetos parecidos. Peça <b>um deles</b> pela posição ou relação (ex.: “a garrafa à esquerda do notebook”, “o copo mais perto da câmera”). O sistema marcou o certo?"},
+  {id:"T4", nome:"Pedido ambíguo", txt:"Faça um pedido vago ou por função, não por nome (ex.: “algo que corta”, “a coisa vermelha”, “o que dá pra sentar”). O que cada sistema entende?"},
+  {id:"T5", nome:"Oclusão", txt:"Deixe o objeto <b>meio escondido</b> (atrás de outro, cortado pela borda da foto) e peça a ele."},
+  {id:"T6", nome:"Deveria se abster", txt:"Peça algo que <b>não está</b> na foto. O certo é o sistema não marcar nada. Ele se absteve ou inventou?"},
+  {id:"T7", nome:"Português × inglês", txt:"Mesma foto, mesmo objeto: peça em B <b>primeiro em português, depois em inglês</b> (avalie cada pedido). Mudou alguma coisa?"},
+  {id:"T8", nome:"Livre", txt:"Tente achar o caso em que um dos dois falha de um jeito que você não esperava. Descreva na nota."}
+];
+
+const $ = s => document.querySelector(s);
+const photo = $("#photo"), ctx = photo.getContext("2d"), video = $("#video");
+let coco = null, owl = null, hasImage = false, cur = TASKS[0], taskStart = Date.now();
+let base = null; // ImageData of the clean photo
+const LS = "visao-aberta-log-v1";
+let log = []; try { log = JSON.parse(localStorage.getItem(LS) || "[]"); } catch(e) { log = []; }
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(log)); } catch(e) {} };
+
+// class select
+const sel = $("#classSel");
+sel.innerHTML = `<option value="">— escolha uma classe —</option><option value="__none">não existe na lista</option>` +
+  COCO.map(c => [c, PT[c] || c]).sort((a,b)=>a[1].localeCompare(b[1],"pt")).map(([c,p]) => `<option value="${c}">${p} (${c})</option>`).join("");
+
+// tasks
+function renderTasks(){
+  $("#tasks").innerHTML = TASKS.map(t => {
+    const done = false;
+    return `<button data-t="${t.id}" class="${t.id===cur.id?"on":""} ${done?"done":""}">${t.id} · ${t.nome}</button>`;
+  }).join("");
+  $("#taskBox").innerHTML = `<p><b>${cur.id} · ${cur.nome}.</b> ${cur.txt}</p>`;
+  document.querySelectorAll("#tasks button").forEach(b => b.onclick = () => { cur = TASKS.find(t => t.id === b.dataset.t); taskStart = Date.now(); resetOutputs(); renderTasks(); });
+}
+function resetOutputs(){ ["A","B"].forEach(k => { $("#out"+k).textContent = ""; }); if (base) ctx.putImageData(base,0,0); }
+
+// models
+async function loadModels(){
+  $("#loadBtn").disabled = true;
+  const st = $("#loadStatus");
+  try {
+    st.textContent = "carregando A (classes fixas)…";
+    if (!coco) coco = await cocoSsd.load();
+    st.textContent = "A pronto · carregando B (vocabulário aberto), pode levar 1–2 min…";
+    await loadB();
+  } catch (e) {
+    console.error(e);
+    st.textContent = (coco ? "A pronto, mas B falhou: " : "falha ao carregar: ") + (e.message || e) + " — tente recarregar a página ou usar outro navegador (Chrome/Edge recentes).";
+    $("#loadBtn").disabled = false; $("#loadBtn").style.display = "";
+  }
+  updateButtons();
+}
+$("#loadBtn").onclick = loadModels;
+let TF = null;
+async function loadB(){
+  const st = $("#loadStatus"), id = "Xenova/owlv2-base-patch16-ensemble", nome = "OWLv2";
+  owl = null; updateButtons();
+  if (!TF) { TF = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3"); TF.env.allowLocalModels = false; }
+  st.textContent = `A pronto · carregando B (${nome}), pode levar 1–2 min…`;
+  try {
+    owl = await TF.pipeline("zero-shot-object-detection", id, {
+      progress_callback: p => { if (p.status === "progress" && p.file && p.file.endsWith(".onnx")) st.textContent = `A pronto · baixando B (${nome}): ${Math.round(p.progress||0)}%`; }
+    });
+    owl.modelId = id;
+    st.textContent = `os dois modelos estão prontos ✓ (B: ${nome})`;
+  } finally { updateButtons(); }
+}
+function updateButtons(){ $("#runA").disabled = !(coco && hasImage); $("#runB").disabled = !(owl && hasImage); }
+
+// image input
+function drawImage(src){
+  const w = src.videoWidth || src.naturalWidth || src.width, h = src.videoHeight || src.naturalHeight || src.height;
+  const s = Math.min(1, 800 / Math.max(w, h));
+  photo.width = Math.round(w*s); photo.height = Math.round(h*s);
+  ctx.drawImage(src, 0, 0, photo.width, photo.height);
+  base = ctx.getImageData(0,0,photo.width,photo.height);
+  hasImage = true; taskStart = Date.now(); resetOutputs(); updateButtons();
+}
+let stream = null;
+$("#camBtn").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    video.srcObject = stream; video.style.display = "block"; await video.play();
+    $("#snapBtn").disabled = false; $("#closeCamBtn").disabled = false;
+  } catch (e) { alertMsg("Não consegui abrir a câmera (" + (e.message||e) + "). Use “Enviar imagem”."); }
+};
+function closeCam(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null; video.style.display = "none";
+  $("#snapBtn").disabled = true; $("#closeCamBtn").disabled = true;
+}
+$("#snapBtn").onclick = () => { drawImage(video); };
+$("#closeCamBtn").onclick = closeCam;
+function loadFile(f){
+  if (!f || !f.type.startsWith("image/")) return false;
+  const img = new Image(); img.onload = () => { drawImage(img); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(f);
+  return true;
+}
+document.addEventListener("paste", e => {
+  const items = [...(e.clipboardData?.items || [])];
+  const it = items.find(i => i.type.startsWith("image/"));
+  if (it) { e.preventDefault(); loadFile(it.getAsFile()); photo.scrollIntoView({behavior:"smooth", block:"center"}); }
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { const f = e.dataTransfer?.files?.[0]; if (f && f.type.startsWith("image/")) { e.preventDefault(); loadFile(f); } });
+$("#file").onchange = e => { loadFile(e.target.files[0]); e.target.value = ""; };
+function alertMsg(m){ $("#loadStatus").textContent = m; }
+
+// drawing
+function boxes(list, color){
+  ctx.putImageData(base,0,0);
+  ctx.lineWidth = Math.max(2, photo.width/250); ctx.font = `${Math.max(12, photo.width/45)}px system-ui`;
+  for (const d of list){
+    ctx.strokeStyle = color; ctx.strokeRect(d.x, d.y, d.w, d.h);
+    const t = `${d.label} ${(d.score*100).toFixed(0)}%`, tw = ctx.measureText(t).width + 8, th = Math.max(16, photo.width/38);
+    ctx.fillStyle = color; ctx.fillRect(d.x, Math.max(0, d.y - th), tw, th);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, d.x + 4, Math.max(0, d.y - th) + th*0.78);
+  }
+}
+
+// run A
+$("#runA").onclick = async () => {
+  const c = sel.value;
+  if (!c) { $("#outA").textContent = "Escolha uma classe (ou “não existe na lista”)."; return; }
+  const t0 = performance.now();
+  let found = [];
+  if (c !== "__none") {
+    const preds = await coco.detect(photo, 20, 0.5);
+    found = preds.filter(p => p.class === c).map(p => ({ x:p.bbox[0], y:p.bbox[1], w:p.bbox[2], h:p.bbox[3], score:p.score, label: PT[p.class]||p.class }));
+  }
+  const ms = Math.round(performance.now() - t0);
+  boxes(found, "#2f5d8a");
+  $("#outA").innerHTML = c === "__none" ? "A não tem esta categoria: não há o que procurar." :
+    found.length ? `A marcou <b>${found.length}</b> região(ões) de “${PT[c]}” (${ms} ms).` : `A <b>não encontrou</b> “${PT[c]}” (abstenção) · ${ms} ms.`;
+};
+
+// run B
+$("#thr").oninput = e => $("#thrV").textContent = (+e.target.value).toFixed(2);
+$("#runB").onclick = async () => {
+  const q = $("#prompt").value.trim();
+  if (!q) { $("#outB").textContent = "Escreva o que você quer achar."; return; }
+  const labels = q.split(";").map(s => s.trim()).filter(Boolean);
+  $("#runB").disabled = true; $("#outB").textContent = "procurando… (pode levar alguns segundos)";
+  const t0 = performance.now();
+  let res = [];
+  try {
+    res = await owl(photo.toDataURL("image/jpeg", 0.92), labels, { threshold: +$("#thr").value, percentage: false });
+  } catch (e) { console.error(e); $("#outB").textContent = "Erro: " + (e.message||e); $("#runB").disabled = false; return; }
+  const ms = Math.round(performance.now() - t0);
+  const found = res.map(r => ({ x:r.box.xmin, y:r.box.ymin, w:r.box.xmax-r.box.xmin, h:r.box.ymax-r.box.ymin, score:r.score, label:r.label })).sort((a,b)=>b.score-a.score).slice(0, 10);
+  boxes(found, "#b5402f");
+  $("#outB").innerHTML = found.length ? `B marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `B <b>não encontrou</b> “${q}” acima da confiança mínima (abstenção) · ${ms} ms.`;
+  $("#runB").disabled = false;
+};
+
+renderTasks(); loadModels();
+</script>
+</body>
+</html>

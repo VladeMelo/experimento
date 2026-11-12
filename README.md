@@ -1,0 +1,55 @@
+# Lista fechada × pedido aberto
+
+Experimento do movimento 3 de CIN0055 (Tendências em Mídia e Interação, CIn/UFPE, 2026.2).
+Tema 11: **Máquinas que veem qualquer coisa: visão de vocabulário aberto**. Autor: vjmm.
+
+**Abrir o experimento:** https://SEU-USUARIO.github.io/experimento-visao-aberta/
+
+## O que é
+
+Uma página web onde você tira (ou cola) uma foto e pede a mesma coisa a dois sistemas de visão. O **A (classes fixas, COCO-SSD)** só reconhece 80 categorias pré-definidas. O **B (vocabulário aberto, OWLv2)** recebe uma descrição em texto livre, como "crachá azul" ou "o copo da esquerda". Os dois marcam na foto onde acharam o objeto. São oito tarefas curtas que testam os limites de cada um: objeto da lista, fora da lista, descrição relacional, pedido ambíguo, oclusão, caso em que deveria se abster, português × inglês e livre.
+
+## A pergunta sobre o futuro
+
+> Especificar por linguagem realmente torna a percepção visual acessível a mais pessoas e reduz o custo de preparar categorias, ou apenas desloca o trabalho para corrigir erros menos previsíveis?
+
+Ela vem da seção 10 do meu mapa de futuro (horizonte 2031).
+
+## A tecnologia emergente, e por que não dá com tecnologia madura
+
+**Detecção de vocabulário aberto**: o OWLv2 (Google, sucessor do OWL-ViT, que adapta o CLIP para detecção) localiza na imagem o que foi *descrito em texto*, sem ter sido treinado para aquela categoria. Com tecnologia madura (o sistema A), só se acha o que alguém colocou numa lista fechada: "crachá" ou "o copo mais perto da câmera" não têm como ser pedidos. O A está no experimento como **linha de base** para a comparação.
+
+Os dois modelos são baixados do Hugging Face / CDN e rodam no navegador de cada pessoa, sem servidor e sem API. As fotos não saem do aparelho.
+
+## Como usar
+
+1. Abra o link num navegador recente (Chrome, Edge ou Safari), de preferência com Wi-Fi. Na primeira vez, o modelo B leva de 1 a 2 minutos para baixar.
+2. Espere aparecer "os dois modelos estão prontos ✓".
+3. Escolha uma tarefa (T1 a T8) e leia o que ela pede.
+4. Coloque uma foto: **Abrir câmera → Tirar foto**, **Enviar imagem**, ou cole com **Ctrl+V**.
+5. Em **A**, escolha a classe mais próxima e clique em *Procurar com A*. Em **B**, escreva o pedido e clique em *Procurar com B*.
+6. Compare onde cada um marcou e passe para a próxima tarefa.
+
+Não fotografe rostos de outras pessoas nem documentos reais.
+
+## O que eu espero que aconteça
+
+- **T1** (objeto da lista): A acerta, rápido. B também acerta, mas demora mais.
+- **T2** (fora da lista): A não tem como pedir; B acha. É o ganho de acesso.
+- **T3** (relacional) e **T4** (ambíguo): B aceita a frase, mas muitas vezes marca o objeto errado ou todos os parecidos. A interface promete mais do que o modelo entende.
+- **T6** (abstenção): B às vezes "inventa" algo parecido em vez de não marcar nada.
+- **T7**: B funciona pior em português do que em inglês. O "aberto" ainda tem idioma.
+- B é bem mais lento que A: a flexibilidade custa processamento, como o meu mapa previa (custo e latência).
+
+O que mudaria o meu mapa: se B não trouxer ganho claro em T2, ou se os erros de B passarem despercebidos para quem usa.
+
+## Arquivos
+
+- `index.html`: o experimento (uma página, sem build).
+- `IDEIAS.md`: o brainstorming e as três ideias (passo 1).
+- `REGISTRO.md`: o registro do teste com a turma (passo 3).
+
+## Créditos técnicos
+
+- COCO-SSD: TensorFlow.js models.
+- OWLv2 (Minderer et al., NeurIPS 2023): `Xenova/owlv2-base-patch16-ensemble`, via Transformers.js (Hugging Face).
