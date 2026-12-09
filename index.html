@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lista fechada × pedido aberto · experimento de visão</title>
 <style>
-  :root{--bg:#f6f3ee;--ink:#1d1b18;--mute:#6b655c;--line:#ddd6cb;--card:#fff;--a:#2f5d8a;--b:#b5402f;--c:#6b3fa0;--ok:#2e7d4f;--warn:#b7791f}
+  :root{--bg:#f6f3ee;--ink:#1d1b18;--mute:#6b655c;--line:#ddd6cb;--card:#fff;--a:#2f5d8a;--b:#b5402f;--c:#1f7a6d;--ok:#2e7d4f;--warn:#b7791f}
   *{box-sizing:border-box}
   body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   header{padding:24px 20px 8px;max-width:1100px;margin:auto}
@@ -57,8 +57,8 @@
   <p>Um experimento de 10 minutos sobre <b>máquinas que veem o que se pede</b>. Você tira uma foto e pede a mesma coisa a três sistemas de visão:</p>
   <p><span class="tag A">A</span> <b>classes fixas</b>: só reconhece 80 coisas pré-definidas (tecnologia madura).<br>
      <span class="tag B">B</span> <b>vocabulário aberto</b>: você descreve em texto o que quer achar (tecnologia emergente), com um modelo pequeno que roda no seu aparelho.<br>
-     <span class="tag C">C</span> <b>vocabulário aberto na nuvem</b>: o mesmo tipo de pedido, mas respondido por um modelo multimodal grande (Gemini, do Google).</p>
-  <p class="mute">A e B rodam no seu navegador: para eles, as fotos não saem do seu aparelho; só os modelos são baixados (≈ 60–200 MB na primeira vez, use Wi-Fi). <b>C é diferente: quando você clica em “Procurar com C”, a foto é enviada ao Google.</b> Não fotografe rostos nem documentos reais.</p>
+     <span class="tag C">C</span> <b>vocabulário aberto, modelo mais forte no aparelho</b>: Grounding DINO, feito para achar objetos a partir de frases. Roda no seu navegador, como o B.</p>
+  <p class="mute">Tudo roda no seu navegador. As fotos não saem do seu aparelho; só os modelos são baixados (≈ 60–200 MB na primeira vez, e mais ≈ 200 MB quando você usa o C; use Wi-Fi). Não fotografe rostos nem documentos reais.</p>
 </header>
 
 <main>
@@ -114,14 +114,15 @@
       <div class="out" id="outB"></div>
     </div>
     <div class="card sys C">
-      <h3><span class="tag C">C</span> Vocabulário aberto na nuvem (Gemini)</h3>
-      <p class="mute">Escreva o que você quer achar, do seu jeito. A foto vai para o servidor do Google e volta com as marcações. O modelo não dá uma porcentagem de confiança.</p>
+      <h3><span class="tag C">C</span> Vocabulário aberto, modelo maior (Grounding DINO)</h3>
+      <p class="mute">Escreva o que você quer achar. Roda no seu aparelho. O modelo só é baixado quando você usa o C pela primeira vez (≈ 200 MB, use Wi-Fi); cada busca leva alguns segundos.</p>
       <div class="row">
-        <input type="text" id="promptC" placeholder='ex.: "pessoa com camisa verde"'>
+        <input type="text" id="promptC" placeholder='ex.: "person in a green shirt"'>
         <button id="runC" disabled>Procurar com C</button>
       </div>
       <div class="row" style="margin-top:6px">
         <button class="ghost" id="copyBC" type="button">Usar o mesmo pedido de B</button>
+        <label class="mute">exigência mínima de confiança <input type="range" id="thrC" min="0.05" max="0.6" step="0.01" value="0.3"> <span id="thrCV">0.30</span></label>
       </div>
       <div class="out" id="outC"></div>
     </div>
@@ -131,8 +132,8 @@
     <details>
       <summary>Sobre o experimento</summary>
       <p><b>Pergunta sobre o futuro:</b> pedir em linguagem natural torna a visão de máquina acessível a mais pessoas e reduz o trabalho de preparar categorias, ou só desloca o trabalho para corrigir erros menos previsíveis?</p>
-            <p><b>Por que três sistemas:</b> A é a tecnologia madura (lista fechada). B e C aceitam pedidos abertos. B é pequeno e privado, roda no aparelho. C é grande e mais capaz, mas depende de um servidor de terceiros, de cota e de enviar a foto. A comparação entre B e C mostra a troca entre qualidade, privacidade e custo que aparece no mapa de futuro.</p>
-      <p class="mute">Modelos: COCO-SSD (TensorFlow.js), OWLv2 (Transformers.js, Xenova/owlv2-base-patch16-ensemble) e Gemini (API do Google, chamada por uma função do Netlify). Disciplina CIN0055 · Tendências em Mídia e Interação · CIn/UFPE · 2026.2 · tema 11.</p>
+      <p><b>Por que três sistemas:</b> A é a tecnologia madura (lista fechada). B e C aceitam pedidos abertos, em texto. B usa um modelo pequeno; C usa um modelo maior, feito para achar objetos a partir de frases. Comparar B e C mostra se, quando o modelo melhora, os erros somem ou continuam.</p>
+      <p class="mute">Modelos: COCO-SSD (TensorFlow.js), OWLv2 (Transformers.js, Xenova/owlv2-base-patch16-ensemble) e Grounding DINO tiny (Transformers.js, onnx-community/grounding-dino-tiny-ONNX). Disciplina CIN0055 · Tendências em Mídia e Interação · CIn/UFPE · 2026.2 · tema 11.</p>
     </details>
   </section>
 </main>
@@ -298,23 +299,44 @@ $("#runB").onclick = async () => {
   $("#runB").disabled = false;
 };
 
-// run C (Gemini, via função do Netlify)
+// run C (Grounding DINO no navegador, baixado só quando usado)
+let dino = null;
 $("#copyBC").onclick = () => { $("#promptC").value = $("#prompt").value; };
+$("#thrC").oninput = e => $("#thrCV").textContent = (+e.target.value).toFixed(2);
+async function loadD(){
+  if (dino) return dino;
+  if (!TF) { TF = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3"); TF.env.allowLocalModels = false; }
+  // O pipeline pronto da biblioteca falha com o Grounding DINO; por isso usamos processador + modelo diretamente.
+  const id = "onnx-community/grounding-dino-tiny-ONNX";
+  const processor = await TF.AutoProcessor.from_pretrained(id);
+  const model = await TF.AutoModelForZeroShotObjectDetection.from_pretrained(id, {
+    dtype: "q8",
+    progress_callback: p => { if (p.status === "progress" && p.file && p.file.endsWith(".onnx")) $("#outC").textContent = `baixando o modelo C: ${Math.round(p.progress||0)}% (só na primeira vez)`; }
+  });
+  dino = { processor, model };
+  return dino;
+}
 $("#runC").onclick = async () => {
   const q = $("#promptC").value.trim();
   if (!q) { $("#outC").textContent = "Escreva o que você quer achar."; return; }
-  if (location.protocol === "file:") { $("#outC").textContent = "C só funciona com a página publicada (Netlify), não abrindo o arquivo direto."; return; }
-  runningC = true; updateButtons(); $("#outC").textContent = "enviando a foto ao Gemini… (alguns segundos)";
-  const t0 = performance.now();
+  const labels = q.split(";").map(s => s.trim()).filter(Boolean);
+  runningC = true; updateButtons();
   try {
-    const r = await fetch("/api/gemini", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: q, image: photo.toDataURL("image/jpeg", 0.85) }) });
-    const data = await r.json().catch(() => ({ error: r.status === 504 ? "o Gemini demorou demais para responder. Tente de novo." : "resposta inválida do servidor (" + r.status + ")" }));
-    if (!r.ok || data.error) throw new Error(data.error || ("erro " + r.status));
+    if (!dino) { $("#outC").textContent = "baixando o modelo C (só na primeira vez, pode levar alguns minutos)…"; await loadD(); }
+    $("#outC").textContent = "procurando… (alguns segundos)";
+    const t0 = performance.now();
+    // O Grounding DINO espera o texto em minúsculas, com cada pedido terminando em ponto: "pessoa. copo."
+    const texto = labels.map(l => l.toLowerCase().replace(/[.\s]+$/, "") + ".").join(" ");
+    const thr = +$("#thrC").value;
+    const image = await TF.RawImage.read(photo.toDataURL("image/jpeg", 0.92));
+    const inputs = await dino.processor(image, texto);
+    const outputs = await dino.model(inputs);
+    const [res] = dino.processor.post_process_grounded_object_detection(outputs, inputs.input_ids, { box_threshold: thr, text_threshold: thr, target_sizes: [[image.height, image.width]] });
     const ms = Math.round(performance.now() - t0);
-    const found = data.boxes.map(b => ({ x: b.xmin*photo.width, y: b.ymin*photo.height, w: (b.xmax-b.xmin)*photo.width, h: (b.ymax-b.ymin)*photo.height, score: null, label: b.label }));
-    boxes(found, "#6b3fa0");
-    $("#outC").innerHTML = (found.length ? `C marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `C <b>não encontrou</b> “${q}” (abstenção) · ${ms} ms.`) + `<br><span class="mute">modelo: ${data.model}</span>`;
+    const sx = photo.width / image.width, sy = photo.height / image.height;
+    const found = res.boxes.map((b, i) => ({ x:b[0]*sx, y:b[1]*sy, w:(b[2]-b[0])*sx, h:(b[3]-b[1])*sy, score:+res.scores[i], label:res.labels[i] || q })).sort((a,b)=>b.score-a.score).slice(0, 10);
+    boxes(found, "#1f7a6d");
+    $("#outC").innerHTML = found.length ? `C marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `C <b>não encontrou</b> “${q}” acima da confiança mínima (abstenção) · ${ms} ms.`;
   } catch (e) {
     console.error(e); $("#outC").textContent = "C falhou: " + (e.message || e);
   } finally { runningC = false; updateButtons(); }
