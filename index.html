@@ -309,7 +309,7 @@ $("#runC").onclick = async () => {
   try {
     const r = await fetch("/api/gemini", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: q, image: photo.toDataURL("image/jpeg", 0.85) }) });
-    const data = await r.json().catch(() => ({ error: "resposta inválida do servidor (" + r.status + ")" }));
+    const data = await r.json().catch(() => ({ error: r.status === 504 ? "o Gemini demorou demais para responder. Tente de novo." : "resposta inválida do servidor (" + r.status + ")" }));
     if (!r.ok || data.error) throw new Error(data.error || ("erro " + r.status));
     const ms = Math.round(performance.now() - t0);
     const found = data.boxes.map(b => ({ x: b.xmin*photo.width, y: b.ymin*photo.height, w: (b.xmax-b.xmin)*photo.width, h: (b.ymax-b.ymin)*photo.height, score: null, label: b.label }));

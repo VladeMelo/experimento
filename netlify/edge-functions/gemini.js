@@ -1,4 +1,5 @@
-// Sistema C: detecção por descrição usando o Gemini (Google), via função do Netlify.
+// Sistema C: detecção por descrição usando o Gemini (Google), via Edge Function do Netlify.
+// Edge Function porque a função comum do plano gratuito corta em 10 s, e o Gemini às vezes demora mais.
 // A chave fica só no Netlify (variável de ambiente GEMINI_API_KEY), nunca no index.html.
 // Opcional: GEMINI_MODEL para trocar o modelo (padrão: gemini-flash-latest).
 
@@ -23,7 +24,7 @@ function instrucao(pedido) {
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
 
-  const key = process.env.GEMINI_API_KEY;
+  const key = Netlify.env.get("GEMINI_API_KEY");
   if (!key) return json({ error: "O sistema C ainda não está configurado: falta a chave GEMINI_API_KEY no Netlify." }, 503);
 
   let body;
@@ -36,7 +37,7 @@ export default async (req) => {
   if (!m) return json({ error: "Imagem inválida." }, 400);
   if (image.length > MAX_IMAGE_CHARS) return json({ error: "Imagem grande demais." }, 413);
 
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const model = Netlify.env.get("GEMINI_MODEL") || "gemini-flash-latest";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   let r;

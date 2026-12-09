@@ -48,13 +48,13 @@ O que mudaria o meu mapa: se B não trouxer ganho claro em T2, ou se os erros de
 ## Arquivos
 
 - `index.html`: o experimento (uma página, sem build).
-- `netlify/functions/gemini.mjs`: a função que chama o Gemini para o sistema C.
+- `netlify/edge-functions/gemini.js`: a função (Edge Function do Netlify) que chama o Gemini para o sistema C.
 - `IDEIAS.md`: o brainstorming e as três ideias (passo 1).
 - `REGISTRO.md`: o registro do teste com a turma (passo 3).
 
 ## Publicar (para quem quiser rodar a própria cópia)
 
-A e B funcionam em qualquer hospedagem estática. C precisa de uma função do Netlify:
+A e B funcionam em qualquer hospedagem estática. C precisa de uma Edge Function do Netlify:
 
 1. Publique esta pasta no Netlify ligando o site a este repositório (Netlify → *Add new site* → *Import from Git*). Arrastar a pasta para o Netlify Drop **não** publica a função.
 2. Crie uma chave gratuita no Google AI Studio.
