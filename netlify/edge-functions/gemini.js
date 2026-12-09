@@ -51,13 +51,16 @@ export default async (req) => {
     for (const thinkingConfig of pensamentos) {
       const resta = PRAZO - (Date.now() - inicio);
       if (resta < 3000) { ultimoErro = "o Gemini demorou demais para responder. Tente de novo."; status = 504; break tentativas; }
+      // O modelo principal tem no máximo 14 s; assim sempre sobra tempo para a reserva.
+      const temReserva = mod !== modelos[modelos.length - 1];
+      const limite = temReserva ? Math.min(resta, 14_000) : resta;
       const generationConfig = { responseMimeType: "application/json", temperature: 0.2 };
       if (thinkingConfig) generationConfig.thinkingConfig = thinkingConfig;
       let r;
       try {
         r = await fetch(url, {
           method: "POST",
-          signal: AbortSignal.timeout(resta),
+          signal: AbortSignal.timeout(limite),
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             contents: [{ parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: instrucao(pedido) }] }],
@@ -65,8 +68,10 @@ export default async (req) => {
           }),
         });
       } catch (e) {
-        ultimoErro = e?.name === "TimeoutError" ? "o Gemini demorou demais para responder. Tente de novo." : "Não consegui falar com o Gemini: " + (e.message || e);
-        status = e?.name === "TimeoutError" ? 504 : 502;
+        const demorou = e?.name === "TimeoutError" || e?.name === "AbortError";
+        ultimoErro = demorou ? "o Gemini demorou demais para responder. Tente de novo." : "Não consegui falar com o Gemini: " + (e.message || e);
+        status = demorou ? 504 : 502;
+        if (demorou && temReserva) continue tentativas; // principal lento demais: tenta a reserva
         break tentativas;
       }
       const d = await r.json().catch(() => null);
