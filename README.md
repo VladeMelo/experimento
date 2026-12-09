@@ -58,7 +58,7 @@ A e B funcionam em qualquer hospedagem estática. C precisa de uma Edge Function
 
 1. Publique esta pasta no Netlify ligando o site a este repositório (Netlify → *Add new site* → *Import from Git*). Arrastar a pasta para o Netlify Drop **não** publica a função.
 2. Crie uma chave gratuita no Google AI Studio.
-3. No Netlify, em *Site configuration → Environment variables*, crie `GEMINI_API_KEY` com a chave. Opcional: `GEMINI_MODEL` para trocar o modelo (padrão: `gemini-flash-latest`).
+3. No Netlify, em *Site configuration → Environment variables*, crie `GEMINI_API_KEY` com a chave. Opcional: `GEMINI_MODEL` para trocar o modelo (padrão: `gemini-flash-latest`) e `GEMINI_MODEL_RESERVA` para o modelo usado quando o principal está sobrecarregado (padrão: `gemini-flash-lite-latest`).
 4. Refaça o deploy. Sem a chave, A e B funcionam normalmente e C avisa que não está configurado.
 
 ## Créditos técnicos

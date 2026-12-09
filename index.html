@@ -314,7 +314,7 @@ $("#runC").onclick = async () => {
     const ms = Math.round(performance.now() - t0);
     const found = data.boxes.map(b => ({ x: b.xmin*photo.width, y: b.ymin*photo.height, w: (b.xmax-b.xmin)*photo.width, h: (b.ymax-b.ymin)*photo.height, score: null, label: b.label }));
     boxes(found, "#6b3fa0");
-    $("#outC").innerHTML = found.length ? `C marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `C <b>não encontrou</b> “${q}” (abstenção) · ${ms} ms.`;
+    $("#outC").innerHTML = (found.length ? `C marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `C <b>não encontrou</b> “${q}” (abstenção) · ${ms} ms.`) + `<br><span class="mute">modelo: ${data.model}</span>`;
   } catch (e) {
     console.error(e); $("#outC").textContent = "C falhou: " + (e.message || e);
   } finally { runningC = false; updateButtons(); }

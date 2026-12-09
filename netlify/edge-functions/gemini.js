@@ -37,29 +37,54 @@ export default async (req) => {
   if (!m) return json({ error: "Imagem inválida." }, 400);
   if (image.length > MAX_IMAGE_CHARS) return json({ error: "Imagem grande demais." }, 413);
 
-  const model = Netlify.env.get("GEMINI_MODEL") || "gemini-flash-latest";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  // Modelo principal e reserva (usada quando o principal está sobrecarregado ou lento demais).
+  const modelos = [...new Set([Netlify.env.get("GEMINI_MODEL") || "gemini-flash-latest", Netlify.env.get("GEMINI_MODEL_RESERVA") || "gemini-flash-lite-latest"])];
+  // Pouco "raciocínio" deixa a resposta bem mais rápida. Cada família de modelo aceita um formato diferente;
+  // se o modelo recusar um formato, tentamos o próximo (o último é sem configuração nenhuma).
+  const pensamentos = [{ thinkingLevel: "low" }, { thinkingBudget: 0 }, null];
+  const inicio = Date.now(), PRAZO = 33_000; // a Edge Function do Netlify corta perto de 40 s
 
-  let r;
-  try {
-    r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: instrucao(pedido) }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
-    });
-  } catch (e) {
-    return json({ error: "Não consegui falar com o Gemini: " + (e.message || e) }, 502);
+  let data = null, model = null, ultimoErro = "", status = 502;
+  tentativas:
+  for (const mod of modelos) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mod)}:generateContent`;
+    for (const thinkingConfig of pensamentos) {
+      const resta = PRAZO - (Date.now() - inicio);
+      if (resta < 3000) { ultimoErro = "o Gemini demorou demais para responder. Tente de novo."; status = 504; break tentativas; }
+      const generationConfig = { responseMimeType: "application/json", temperature: 0.2 };
+      if (thinkingConfig) generationConfig.thinkingConfig = thinkingConfig;
+      let r;
+      try {
+        r = await fetch(url, {
+          method: "POST",
+          signal: AbortSignal.timeout(resta),
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: instrucao(pedido) }] }],
+            generationConfig,
+          }),
+        });
+      } catch (e) {
+        ultimoErro = e?.name === "TimeoutError" ? "o Gemini demorou demais para responder. Tente de novo." : "Não consegui falar com o Gemini: " + (e.message || e);
+        status = e?.name === "TimeoutError" ? 504 : 502;
+        break tentativas;
+      }
+      const d = await r.json().catch(() => null);
+      if (r.ok) { data = d; model = mod; break tentativas; }
+      const msg = d?.error?.message || `erro ${r.status}`;
+      if (r.status === 400 && /thinking/i.test(msg)) continue;          // formato de raciocínio não aceito: tenta o próximo
+      if (r.status === 503 || r.status === 429 || r.status === 404) {   // sobrecarregado, sem cota ou modelo inexistente: vai para a reserva
+        ultimoErro = r.status === 429 ? "Limite gratuito do Gemini atingido. Espere um pouco e tente de novo. " + msg
+                   : r.status === 503 ? "O Gemini está sobrecarregado agora. Tente de novo em instantes."
+                   : "Modelo não encontrado: " + mod;
+        status = r.status === 429 ? 429 : 503;
+        continue tentativas;
+      }
+      ultimoErro = "O Gemini recusou o pedido: " + msg;
+      break tentativas;
+    }
   }
-
-  const data = await r.json().catch(() => null);
-  if (!r.ok) {
-    const msg = data?.error?.message || `erro ${r.status}`;
-    const status = r.status === 429 ? 429 : 502;
-    return json({ error: (r.status === 429 ? "Limite gratuito do Gemini atingido. Espere um pouco e tente de novo. " : "O Gemini recusou o pedido: ") + msg }, status);
-  }
+  if (!data) return json({ error: ultimoErro || "O Gemini não respondeu." }, status);
 
   const texto = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
   let itens;
