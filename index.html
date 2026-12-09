@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lista fechada × pedido aberto · experimento de visão</title>
 <style>
-  :root{--bg:#f6f3ee;--ink:#1d1b18;--mute:#6b655c;--line:#ddd6cb;--card:#fff;--a:#2f5d8a;--b:#b5402f;--ok:#2e7d4f;--warn:#b7791f}
+  :root{--bg:#f6f3ee;--ink:#1d1b18;--mute:#6b655c;--line:#ddd6cb;--card:#fff;--a:#2f5d8a;--b:#b5402f;--c:#6b3fa0;--ok:#2e7d4f;--warn:#b7791f}
   *{box-sizing:border-box}
   body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   header{padding:24px 20px 8px;max-width:1100px;margin:auto}
@@ -33,9 +33,11 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:820px){.grid2{grid-template-columns:1fr}}
   .sys{border-top:4px solid var(--line)}
-  .sys.A{border-top-color:var(--a)} .sys.B{border-top-color:var(--b)}
+  .sys.A{border-top-color:var(--a)} .sys.B{border-top-color:var(--b)} .sys.C{border-top-color:var(--c)}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  @media (max-width:1000px){.grid3{grid-template-columns:1fr}}
   .tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff}
-  .tag.A{background:var(--a)} .tag.B{background:var(--b)}
+  .tag.A{background:var(--a)} .tag.B{background:var(--b)} .tag.C{background:var(--c)}
   .out{font-size:.9rem;min-height:1.5em;margin:6px 0}
   .rate{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
   .rate label{display:block;font-size:.9rem;margin:4px 0}
@@ -52,10 +54,11 @@
 <body>
 <header>
   <h1>Lista fechada × pedido aberto</h1>
-  <p>Um experimento de 10 minutos sobre <b>máquinas que veem o que se pede</b>. Você tira uma foto e pede a mesma coisa a dois sistemas de visão:</p>
+  <p>Um experimento de 10 minutos sobre <b>máquinas que veem o que se pede</b>. Você tira uma foto e pede a mesma coisa a três sistemas de visão:</p>
   <p><span class="tag A">A</span> <b>classes fixas</b>: só reconhece 80 coisas pré-definidas (tecnologia madura).<br>
-     <span class="tag B">B</span> <b>vocabulário aberto</b>: você descreve em texto o que quer achar (tecnologia emergente).</p>
-  <p class="mute">Tudo roda no seu navegador. As fotos não saem do seu aparelho; só os modelos são baixados (≈ 60–200 MB na primeira vez, use Wi-Fi). Não fotografe rostos nem documentos reais.</p>
+     <span class="tag B">B</span> <b>vocabulário aberto</b>: você descreve em texto o que quer achar (tecnologia emergente), com um modelo pequeno que roda no seu aparelho.<br>
+     <span class="tag C">C</span> <b>vocabulário aberto na nuvem</b>: o mesmo tipo de pedido, mas respondido por um modelo multimodal grande (Gemini, do Google).</p>
+  <p class="mute">A e B rodam no seu navegador: para eles, as fotos não saem do seu aparelho; só os modelos são baixados (≈ 60–200 MB na primeira vez, use Wi-Fi). <b>C é diferente: quando você clica em “Procurar com C”, a foto é enviada ao Google.</b> Não fotografe rostos nem documentos reais.</p>
 </header>
 
 <main>
@@ -88,7 +91,7 @@
     <div class="stage"><canvas id="photo" width="640" height="360"></canvas></div>
   </section>
 
-  <section class="grid2">
+  <section class="grid3">
     <div class="card sys A">
       <h3><span class="tag A">A</span> Classes fixas (COCO-SSD, 80 classes)</h3>
       <p class="mute">Escolha na lista a classe que mais se aproxima do que a tarefa pede. Se não existir, escolha “não existe na lista”.</p>
@@ -110,13 +113,26 @@
       </div>
       <div class="out" id="outB"></div>
     </div>
+    <div class="card sys C">
+      <h3><span class="tag C">C</span> Vocabulário aberto na nuvem (Gemini)</h3>
+      <p class="mute">Escreva o que você quer achar, do seu jeito. A foto vai para o servidor do Google e volta com as marcações. O modelo não dá uma porcentagem de confiança.</p>
+      <div class="row">
+        <input type="text" id="promptC" placeholder='ex.: "pessoa com camisa verde"'>
+        <button id="runC" disabled>Procurar com C</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button class="ghost" id="copyBC" type="button">Usar o mesmo pedido de B</button>
+      </div>
+      <div class="out" id="outC"></div>
+    </div>
   </section>
 
   <section class="card">
     <details>
       <summary>Sobre o experimento</summary>
       <p><b>Pergunta sobre o futuro:</b> pedir em linguagem natural torna a visão de máquina acessível a mais pessoas e reduz o trabalho de preparar categorias, ou só desloca o trabalho para corrigir erros menos previsíveis?</p>
-            <p class="mute">Modelos: COCO-SSD (TensorFlow.js) e OWLv2 (Transformers.js, Xenova/owlv2-base-patch16-ensemble). Disciplina CIN0055 · Tendências em Mídia e Interação · CIn/UFPE · 2026.2 · tema 11.</p>
+            <p><b>Por que três sistemas:</b> A é a tecnologia madura (lista fechada). B e C aceitam pedidos abertos. B é pequeno e privado, roda no aparelho. C é grande e mais capaz, mas depende de um servidor de terceiros, de cota e de enviar a foto. A comparação entre B e C mostra a troca entre qualidade, privacidade e custo que aparece no mapa de futuro.</p>
+      <p class="mute">Modelos: COCO-SSD (TensorFlow.js), OWLv2 (Transformers.js, Xenova/owlv2-base-patch16-ensemble) e Gemini (API do Google, chamada por uma função do Netlify). Disciplina CIN0055 · Tendências em Mídia e Interação · CIn/UFPE · 2026.2 · tema 11.</p>
     </details>
   </section>
 </main>
@@ -160,7 +176,7 @@ function renderTasks(){
   $("#taskBox").innerHTML = `<p><b>${cur.id} · ${cur.nome}.</b> ${cur.txt}</p>`;
   document.querySelectorAll("#tasks button").forEach(b => b.onclick = () => { cur = TASKS.find(t => t.id === b.dataset.t); taskStart = Date.now(); resetOutputs(); renderTasks(); });
 }
-function resetOutputs(){ ["A","B"].forEach(k => { $("#out"+k).textContent = ""; }); if (base) ctx.putImageData(base,0,0); }
+function resetOutputs(){ ["A","B","C"].forEach(k => { $("#out"+k).textContent = ""; }); if (base) ctx.putImageData(base,0,0); }
 
 // models
 async function loadModels(){
@@ -193,7 +209,8 @@ async function loadB(){
     st.textContent = `os dois modelos estão prontos ✓ (B: ${nome})`;
   } finally { updateButtons(); }
 }
-function updateButtons(){ $("#runA").disabled = !(coco && hasImage); $("#runB").disabled = !(owl && hasImage); }
+function updateButtons(){ $("#runA").disabled = !(coco && hasImage); $("#runB").disabled = !(owl && hasImage); $("#runC").disabled = !(hasImage && !runningC); }
+let runningC = false;
 
 // image input
 function drawImage(src){
@@ -240,7 +257,7 @@ function boxes(list, color){
   ctx.lineWidth = Math.max(2, photo.width/250); ctx.font = `${Math.max(12, photo.width/45)}px system-ui`;
   for (const d of list){
     ctx.strokeStyle = color; ctx.strokeRect(d.x, d.y, d.w, d.h);
-    const t = `${d.label} ${(d.score*100).toFixed(0)}%`, tw = ctx.measureText(t).width + 8, th = Math.max(16, photo.width/38);
+    const t = d.score == null ? d.label : `${d.label} ${(d.score*100).toFixed(0)}%`, tw = ctx.measureText(t).width + 8, th = Math.max(16, photo.width/38);
     ctx.fillStyle = color; ctx.fillRect(d.x, Math.max(0, d.y - th), tw, th);
     ctx.fillStyle = "#fff"; ctx.fillText(t, d.x + 4, Math.max(0, d.y - th) + th*0.78);
   }
@@ -279,6 +296,28 @@ $("#runB").onclick = async () => {
   boxes(found, "#b5402f");
   $("#outB").innerHTML = found.length ? `B marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `B <b>não encontrou</b> “${q}” acima da confiança mínima (abstenção) · ${ms} ms.`;
   $("#runB").disabled = false;
+};
+
+// run C (Gemini, via função do Netlify)
+$("#copyBC").onclick = () => { $("#promptC").value = $("#prompt").value; };
+$("#runC").onclick = async () => {
+  const q = $("#promptC").value.trim();
+  if (!q) { $("#outC").textContent = "Escreva o que você quer achar."; return; }
+  if (location.protocol === "file:") { $("#outC").textContent = "C só funciona com a página publicada (Netlify), não abrindo o arquivo direto."; return; }
+  runningC = true; updateButtons(); $("#outC").textContent = "enviando a foto ao Gemini… (alguns segundos)";
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/api/gemini", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: q, image: photo.toDataURL("image/jpeg", 0.85) }) });
+    const data = await r.json().catch(() => ({ error: "resposta inválida do servidor (" + r.status + ")" }));
+    if (!r.ok || data.error) throw new Error(data.error || ("erro " + r.status));
+    const ms = Math.round(performance.now() - t0);
+    const found = data.boxes.map(b => ({ x: b.xmin*photo.width, y: b.ymin*photo.height, w: (b.xmax-b.xmin)*photo.width, h: (b.ymax-b.ymin)*photo.height, score: null, label: b.label }));
+    boxes(found, "#6b3fa0");
+    $("#outC").innerHTML = found.length ? `C marcou <b>${found.length}</b> região(ões) para “${q}” (${ms} ms).` : `C <b>não encontrou</b> “${q}” (abstenção) · ${ms} ms.`;
+  } catch (e) {
+    console.error(e); $("#outC").textContent = "C falhou: " + (e.message || e);
+  } finally { runningC = false; updateButtons(); }
 };
 
 renderTasks(); loadModels();
