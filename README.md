@@ -49,11 +49,33 @@ Não fotografe rostos de outras pessoas nem documentos reais.
 
 O que mudaria o meu mapa: se B não trouxer ganho claro em T2, ou se os erros de B passarem despercebidos para quem usa.
 
+## Rodar na sua máquina
+
+Não há instalação nem build. Sirva a pasta por HTTP. Abrir o arquivo direto não libera a câmera.
+
+```
+npx serve .
+```
+
+ou
+
+```
+python -m http.server 8000
+```
+
+Depois abra o endereço indicado (por exemplo, `http://localhost:8000`) no Chrome ou no Edge. É preciso internet no primeiro uso, porque os modelos são baixados do Hugging Face e do jsDelivr. Nenhuma chave de API é necessária.
+
 ## Arquivos
 
 - `index.html`: o experimento (uma página, sem build).
 - `IDEIAS.md`: o brainstorming e as três ideias (passo 1).
 - `REGISTRO.md`: o registro do teste com a turma (passo 3).
+- `PROCESSO.md`: como fiz, passo a passo, com o que pedi à IA, o que aceitei e o que recusei.
+- `RELATORIO-COMPLETO.md`: o relatório completo do projeto, escrito pela IA, com as minhas correções no fim.
+- `HANDOFF.md` (e `AGENTS.md`): o que outra IA precisa para continuar o projeto.
+- `conversas/`: as conversas com IA, exportadas sem chaves nem dados pessoais.
+- `apresentacao/`: prints das apresentações (apresentei sem slides).
+- `divulgacao/`: texto para o grande público, capa e imagens.
 
 ## Créditos técnicos
 
