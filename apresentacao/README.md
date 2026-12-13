@@ -22,4 +22,4 @@ Há mais prints de resultados em `../divulgacao/imagens/`.
 ## Outras apresentações
 
 - **Movimento 2:** apresentação do tema em 13/10/2026, preparada com o OpenCode. Ver `conversas/2026-10-12-opencode-tema-documento-apresentacao.md`. Os slides ficaram fora deste repositório.
-- **Apresentação de 30 minutos (26/11):** a página do experimento no site do curso marca, para vjmm, uma "apresentação final, 30 minutos, em 26/11" e uma "demonstração para a turma, 5 minutos, em 10/12". Segundo o autor, a apresentação final foi em 10/12. Não há material de uma apresentação em 26/11.
+- **Apresentação de 30 minutos (26/11):** a página do experimento no site do curso marca, para vjmm, uma "apresentação final, 30 minutos, em 26/11" e uma "demonstração para a turma, 5 minutos, em 10/12". A minha apresentação final foi a de 10/12, documentada acima.

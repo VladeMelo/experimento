@@ -305,7 +305,7 @@ Não há conversa guardada. Segundo o autor, a única conversa com o Claude é a
 
 ## O que corrigi neste relatório
 
-*A pedido do autor, esta revisão foi feita pela mesma IA em 10/12/2026, conferindo o relatório contra o código, o `git log`, a página do curso e as respostas do autor. O autor deve ler esta tabela e confirmar ou mudar cada linha.*
+*A pedido do autor, esta revisão foi feita pela mesma IA em 10/12/2026, conferindo o relatório contra o código, o `git log`, a página do curso e as respostas do autor. O autor leu a tabela e confirmou as correções abaixo.*
 
 | O que estava escrito | Tipo de erro | Como ficou |
 |---|---|---|
